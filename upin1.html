@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>SNOW BRAWL 🎮</title>
+<script>
+
+  try {
+    const isUpin = ['xmas3_user', 'xmas2_user', 'xmas_user'].some(k => sessionStorage.getItem(k) === 'upin');
+    if (!isUpin) location.replace('index.html');
+  } catch(e){ location.replace('index.html'); }
+</script>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎮</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{ --bg:#0b0820; --red:#ff3b5c; --mint:#3dffb0; --ice:#4de1ff; --yel:#ffd23f; --pink:#ff7ad9; --white:#f4f8ff;
+    --px:'Press Start 2P',ui-monospace,Menlo,Consolas,monospace; --body:'Rubik',system-ui,-apple-system,'Segoe UI',sans-serif; }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{background:var(--bg);color:var(--white);font-family:var(--body);overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+  button{font-family:inherit;cursor:pointer;border:0;color:inherit;background:none}
+  :focus-visible{outline:3px solid var(--yel);outline-offset:3px}
+  #game{position:fixed;inset:0;width:100%;height:100%;display:block;image-rendering:pixelated}
+  .crt{position:fixed;inset:0;z-index:60;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.16) 0 1px,transparent 1px 3px);mix-blend-mode:multiply}
+  .crt::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.45) 100%)}
+
+
+  #hud{position:fixed;left:0;right:0;top:max(10px,env(safe-area-inset-top));z-index:20;display:flex;justify-content:space-between;align-items:flex-start;padding:0 12px;pointer-events:none;gap:8px}
+  #hearts{display:flex;gap:4px;font-family:var(--px);font-size:clamp(14px,4.4vw,20px);min-width:100px}
+  #hearts i{font-style:normal;color:var(--red);text-shadow:0 2px 0 #5a0a1c}
+  #hearts i.e{color:#3b2b55;text-shadow:none}
+  #mid{text-align:center;flex:1}
+  #timer{font-family:var(--px);font-size:clamp(12px,3.6vw,16px);color:var(--yel);text-shadow:0 2px 0 #5a3d00}
+  #bossbar{display:none;margin:6px auto 0;width:min(52vw,300px);height:16px;border:3px solid #fff;border-radius:3px;background:#2a0f2a;position:relative;overflow:hidden}
+  #bossbar.on{display:block}
+  #bossbar i{position:absolute;left:0;top:0;bottom:0;width:100%;background:repeating-linear-gradient(90deg,var(--red) 0 8px,#ff7a8e 8px 16px);transition:width .15s}
+  #bossbar span{position:absolute;inset:0;display:grid;place-items:center;font-family:var(--px);font-size:7px;letter-spacing:.06em;color:#fff;text-shadow:0 1px 0 #000}
+  #lvbox{text-align:right;min-width:100px}
+  #lv{font-family:var(--px);font-size:clamp(10px,3vw,13px);color:var(--mint)}
+  #xp{margin-top:6px;margin-left:auto;width:clamp(80px,22vw,120px);height:10px;border:2px solid #fff;border-radius:2px;background:#10264a;overflow:hidden}
+  #xp i{display:block;height:100%;width:0;background:var(--mint);transition:width .15s}
+  #mute{position:fixed;left:12px;bottom:max(14px,env(safe-area-inset-bottom));z-index:20;width:42px;height:42px;border-radius:10px;font-size:1.1rem;background:rgba(0,0,0,.35);border:2px solid rgba(255,255,255,.3)}
+  #shout{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:max(22px,env(safe-area-inset-bottom));z-index:20;width:92px;height:92px;border-radius:50%;
+    background:radial-gradient(circle at 35% 30%,#ff7a8e,var(--red) 55%,#a3102e);border:4px solid #fff;box-shadow:0 6px 0 #5a0a1c,0 0 24px rgba(255,59,92,.6);
+    font-family:var(--px);font-size:11px;color:#fff;text-shadow:0 2px 0 #5a0a1c;display:grid;place-items:center;overflow:hidden;touch-action:manipulation}
+  #shout:active{transform:translateY(4px);box-shadow:0 2px 0 #5a0a1c,0 0 24px rgba(255,59,92,.6)}
+  #shout .cd{position:absolute;inset:0;border-radius:50%;background:conic-gradient(rgba(10,6,30,.78) calc(var(--p,0) * 1turn),transparent 0);pointer-events:none}
+  #shout.ready{animation:pulse 1.2s ease-in-out infinite}
+  @keyframes pulse{50%{box-shadow:0 6px 0 #5a0a1c,0 0 44px rgba(255,210,63,.95)}}
+  #shout span{position:relative;z-index:1}
+  #banner{position:fixed;left:0;right:0;top:34%;z-index:25;text-align:center;font-family:var(--px);font-size:clamp(14px,5vw,26px);color:var(--yel);text-shadow:0 3px 0 #5a3d00,0 0 24px rgba(255,210,63,.8);pointer-events:none;opacity:0}
+  #banner.on{animation:ban 2.4s ease both}
+  @keyframes ban{0%{opacity:0;transform:scale(2)}12%{opacity:1;transform:scale(1)}20%,40%,60%{opacity:1}30%,50%{opacity:.2}85%{opacity:1}100%{opacity:0}}
+
+
+  .ov{position:fixed;inset:0;z-index:40;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(6,4,22,.82);touch-action:auto}
+  .ov.on{display:flex}
+  .panel{width:min(94vw,460px);max-height:94vh;overflow-y:auto;padding:26px 20px 22px;text-align:center;background:linear-gradient(180deg,#1a1450,#0e0a30);border:4px solid #fff;border-radius:6px;box-shadow:0 0 0 4px #0b0820,0 0 0 8px var(--ice),0 0 50px rgba(77,225,255,.45);animation:pop .5s cubic-bezier(.2,1.5,.4,1) both}
+  @keyframes pop{from{opacity:0;transform:scale(.8) translateY(20px)}to{opacity:1;transform:none}}
+  .p1{font-family:var(--px);font-size:9px;color:var(--ice);letter-spacing:.14em;margin-bottom:14px}
+  .logo{font-family:var(--px);font-size:clamp(26px,9vw,40px);line-height:1.15;color:var(--white);text-shadow:3px 3px 0 var(--red),6px 6px 0 #5a0a1c,0 0 30px rgba(255,59,92,.6)}
+  .logo small{display:block;margin-top:12px;font-size:clamp(9px,3vw,12px);color:var(--mint);text-shadow:2px 2px 0 #06402a;letter-spacing:.12em}
+  .story{margin:18px 0 14px;font-size:.98rem;line-height:1.55;color:#dfe9ff;font-weight:500}
+  .story b{color:var(--yel)}
+  .keys{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0 18px;font-size:.78rem;color:#c3d3f3;text-align:left}
+  .keys div{padding:8px 10px;border:2px dashed rgba(255,255,255,.3);border-radius:4px;line-height:1.35}
+  .keys b{display:block;font-family:var(--px);font-size:8px;color:var(--yel);margin-bottom:5px;letter-spacing:.06em}
+  .start{display:inline-block;padding:15px 24px;border-radius:4px;border:3px solid #fff;font-family:var(--px);font-size:12px;letter-spacing:.06em;color:#fff;background:var(--red);text-decoration:none;text-shadow:0 2px 0 #5a0a1c;box-shadow:0 6px 0 #5a0a1c;animation:blk 1s steps(2) infinite}
+  .start:active{transform:translateY(4px);box-shadow:0 2px 0 #5a0a1c}
+  @keyframes blk{50%{filter:brightness(1.3)}}
+  .cards{display:grid;gap:10px;margin-top:14px}
+  .card{display:flex;align-items:center;gap:12px;padding:12px 14px;text-align:left;background:#150f42;border:3px solid var(--ice);border-radius:4px;transition:transform .12s, background .12s;width:100%}
+  .card:hover,.card:focus-visible{background:#22186a;transform:translateX(4px);border-color:var(--yel)}
+  .card .ic{font-size:1.9rem;flex:0 0 auto}
+  .card b{display:block;font-family:var(--px);font-size:9px;color:var(--yel);margin-bottom:6px;line-height:1.4}
+  .card span{font-size:.84rem;color:#cfe0ff;line-height:1.35}
+  .big{font-family:var(--px);font-size:clamp(20px,7vw,30px);line-height:1.25;margin-bottom:10px}
+  .big.win{color:var(--yel);text-shadow:3px 3px 0 #5a3d00,0 0 30px rgba(255,210,63,.7)}
+  .big.lose{color:var(--red);text-shadow:3px 3px 0 #5a0a1c}
+  @media (max-width:420px){ .keys{grid-template-columns:1fr} #shout{width:84px;height:84px} }
+</style>
+</head>
+<body>
+
+<canvas id="game" aria-label="Snow Brawl game"></canvas>
+<div class="crt" aria-hidden="true"></div>
+
+<div id="hud">
+  <div id="hearts" aria-label="Health"></div>
+  <div id="mid"><div id="timer">0:00</div><div id="bossbar"><i id="bossfill"></i><span>GRUMPY SNOW KING</span></div></div>
+  <div id="lvbox"><div id="lv">LV 1</div><div id="xp"><i id="xpf"></i></div></div>
+</div>
+<button id="shout" class="ready" aria-label="Shout! Blasts nearby enemies"><span>SHOUT!</span><i class="cd"></i></button>
+<button id="mute" aria-label="Toggle sound">🔊</button>
+<div id="banner"></div>
+
+
+<div class="ov on" id="intro">
+  <div class="panel">
+    <div class="p1">PLAYER 1 · UPIN</div>
+    <div class="logo">SNOW<br>BRAWL<small>CHRISTMAS EDITION</small></div>
+    <p class="story">The <b>Grumpy Snow King</b> and his coal gang want Christmas cheer GONE. Good thing you've got a loud voice, a pile of snowballs, and a big heart. <b>Time to get LOUD!</b></p>
+    <div class="keys">
+      <div><b>MOVE</b>Drag on screen · WASD or arrows</div>
+      <div><b>SHOUT</b>Red button · SPACE</div>
+      <div><b>ATTACK</b>Snowballs fire by themselves</div>
+      <div><b>GOAL</b>Survive, level up, beat the King</div>
+    </div>
+    <button class="start" id="startBtn">PRESS START</button>
+  </div>
+</div>
+
+
+<div class="ov" id="lvl">
+  <div class="panel">
+    <div class="p1">POWER UP!</div>
+    <div class="big win" style="font-size:clamp(18px,6vw,26px)">LEVEL UP!</div>
+    <p style="color:#cfe0ff;font-size:.92rem">Pick one:</p>
+    <div class="cards" id="cards"></div>
+  </div>
+</div>
+
+
+<div class="ov" id="end">
+  <div class="panel">
+    <div class="p1" id="endTag"></div>
+    <div class="big" id="endBig"></div>
+    <p class="story" id="endTxt"></p>
+    <a class="start" id="endWin" href="upin2.html" style="display:none">OPEN YOUR REWARD ✉️</a>
+    <button class="start" id="endRetry" style="display:none">TRY AGAIN</button>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const cv = $('game'), c = cv.getContext('2d');
+let W, H, dpr = Math.min(devicePixelRatio || 1, 2), PS = 4;
+
+
+let ac = null, muted = false;
+function beep(f, d = .08, type = 'square', v = .04, slide = 0){
+  if (muted) return;
+  try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume();
+    const t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f, t);
+    if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, f + slide), t + d);
+    g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + d + .02); } catch(_){}
+}
+const sfx = {
+  throw: () => beep(620, .05, 'square', .02, -260), hit: () => beep(200, .06, 'square', .03, -100), kill: () => beep(330, .09, 'triangle', .05, 220),
+  xp: () => beep(880 + Math.random() * 200, .05, 'square', .02), hurt: () => beep(160, .25, 'sawtooth', .06, -110), shout: () => { beep(120, .5, 'sawtooth', .09, 380); beep(240, .4, 'square', .05, 200); },
+  level: () => [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => beep(f, .14, 'square', .05), i * 90)),
+  boss: () => [196, 185, 175, 165].forEach((f, i) => setTimeout(() => beep(f, .3, 'sawtooth', .07), i * 220)),
+  win: () => [523, 659, 784, 659, 784, 1047, 1319].forEach((f, i) => setTimeout(() => beep(f, .2, 'square', .06), i * 130)),
+  heal: () => [660, 880].forEach((f, i) => setTimeout(() => beep(f, .1, 'triangle', .05), i * 80))
+};
+$('mute').addEventListener('click', () => { muted = !muted; $('mute').textContent = muted ? '🔇' : '🔊'; });
+
+
+const PAL = { R: '#e8243c', W: '#ffffff', S: '#f4c28a', K: '#14101f', M: '#7a1020', G: '#2fd37a', B: '#6b3a24', D: '#2c2748', E: '#ff4d4d', C: '#c47a3a', A: '#7ab8ff', H: '#c9e6ff', Y: '#ffd23f', P: '#ff7ad9', T: '#fff1c7' };
+const ROWS = {
+  hero: ['....RRRR....', '...RRRRRR...', '..RRRRRRRW..', '..WWWWWWWW..', '..SSSSSSSS..', '..SKSSSSKS..', '..SSSSSSSS..', '...SMMMMS...', '..GGGGGGGG..', '.GGRRRRRRGG.', '.GRRRRRRRRG.', '..RRRRRRRR..', '..BB....BB..', '..BB....BB..'],
+  imp:  ['..DDDDDD..', '.DDDDDDDD.', 'DDDDDDDDDD', 'DEEDDDDEED', 'DEEDDDDEED', 'DDDDDDDDDD', 'DDDWWWWDDD', '.DDDDDDDD.', '.DD.DD.DD.'],
+  brute:['...CCCCCC...', '..CCCCCCCC..', '..CKCCCCKC..', '..CCCCCCCC..', '..CWWWWWWC..', '...CCCCCC...', '.CCCCCCCCCC.', 'CCCWCCCCWCCC', 'CCCCCCCCCCCC', '.CCCCCCCCCC.', '..CCC..CCC..', '..CCC..CCC..'],
+  bat:  ['A...AA...A', 'AA.AAAA.AA', 'AAAAAAAAAA', '.AAEAAEAA.', '..AAAAAA..', '...A..A...'],
+  gem:  ['..Y..', '.YYY.', 'YYWYY', '.YYY.', '..Y..'],
+  cocoa:['.WW.W.', '..W.W.', 'TTTTTT', 'TCCCCT', 'TCCCCTT', 'TCCCCTT', '.TTTT..']
+};
+let SPR = {};
+function bake(){
+  PS = W < 560 ? 3 : 4; SPR = {};
+  for (const k in ROWS){ const rows = ROWS[k], ps = k === 'gem' ? PS : k === 'cocoa' ? PS : PS, o = document.createElement('canvas'); o.width = rows[0].length * ps; o.height = rows.length * ps; const x = o.getContext('2d');
+    rows.forEach((r, j) => [...r].forEach((ch, i) => { if (ch === '.') return; x.fillStyle = PAL[ch]; x.fillRect(i * ps, j * ps, ps, ps); })); SPR[k] = o; }
+}
+function spr(k, x, y, flip = false, a = 1, sy = 1){
+  const s = SPR[k]; c.save(); c.translate(Math.round(x), Math.round(y)); if (flip) c.scale(-1, 1); if (sy !== 1) c.scale(1, sy); c.globalAlpha = a; c.drawImage(s, -s.width / 2, -s.height / 2); c.restore();
+}
+function shadow(x, y, w){ c.fillStyle = 'rgba(0,0,0,.28)'; c.beginPath(); c.ellipse(x, y, w, w * .35, 0, 0, 6.283); c.fill(); }
+
+
+const ED = { imp: { hp: 2, sp: 58, xp: 1 }, brute: { hp: 7, sp: 40, xp: 3 }, bat: { hp: 1, sp: 100, xp: 1 } };
+let state = 'intro', clock = 0, gameT = 0, timeScale = 1, shake = 0, assist = 0, eid = 0;
+let hero, st, enemies, shots, ebul, gems, pickups, parts, pops, boss, lvl, xp, spawnT, ring, bossDone;
+const keys = {}; let stick = null, hold = false;
+
+function reset(){
+  hero = { x: W / 2, y: H / 2, hp: 5, max: 5, inv: 0, face: 1, shootT: .3, shoutT: 0, moving: 0 };
+  st = { rate: .72, multi: 1, pierce: 0, canes: 0, shoutCd: 7, shoutR: 170, spd: 1, cane: 0, up: {} };
+  enemies = []; shots = []; ebul = []; gems = []; pickups = []; parts = []; pops = []; boss = null; ring = null; bossDone = false;
+  lvl = 1; xp = 0; spawnT = .6; gameT = 0; timeScale = 1; shake = 0;
+  $('bossbar').classList.remove('on'); hearts(); hudXp(); $('timer').textContent = '0:00';
+}
+function hearts(){ let h = ''; for (let i = 0; i < hero.max; i++) h += `<i class="${i < hero.hp ? '' : 'e'}">♥</i>`; $('hearts').innerHTML = h; }
+const xpNeed = () => 4 + lvl * 3;
+function hudXp(){ $('lv').textContent = 'LV ' + lvl; $('xpf').style.width = Math.min(100, xp / xpNeed() * 100) + '%'; }
+
+function resize(){ W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; cv.style.width = W + 'px'; cv.style.height = H + 'px'; c.setTransform(dpr, 0, 0, dpr, 0, 0); c.imageSmoothingEnabled = false; bake(); if (hero){ hero.x = Math.min(Math.max(hero.x, 24), W - 24); hero.y = Math.min(Math.max(hero.y, 56), H - 24); } }
+
+
+addEventListener('keydown', e => { keys[e.code] = true; if (e.code === 'Space'){ e.preventDefault(); doShout(); } });
+addEventListener('keyup', e => { keys[e.code] = false; });
+cv.addEventListener('pointerdown', e => { if (state !== 'play') return; stick = { id: e.pointerId, ox: e.clientX, oy: e.clientY, x: e.clientX, y: e.clientY }; cv.setPointerCapture(e.pointerId); });
+cv.addEventListener('pointermove', e => { if (stick && stick.id === e.pointerId){ stick.x = e.clientX; stick.y = e.clientY; } });
+const endStick = e => { if (stick && (!e || stick.id === e.pointerId)) stick = null; };
+cv.addEventListener('pointerup', endStick); cv.addEventListener('pointercancel', endStick);
+$('shout').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); doShout(); });
+
+
+function pop(x, y, txt, col = '#ffd23f', size = 12){ pops.push({ x, y, txt, col, size, t: 0 }); }
+function burst(x, y, n, cols, sp = 1, sq = true){ for (let i = 0; i < n; i++){ const a = Math.random() * 6.283, s = (50 + Math.random() * 200) * sp; parts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 1, d: 1.2 + Math.random() * 1.4, r: 2 + Math.random() * 3, c: cols[(Math.random() * cols.length) | 0], g: 120 }); } }
+const near = (arr, x, y, maxD) => { let b = null, bd = maxD * maxD; for (const e of arr){ const d = (e.x - x) ** 2 + (e.y - y) ** 2; if (d < bd){ bd = d; b = e; } } return b; };
+const eRad = e => e.type === 'boss' ? e.r : (SPR[e.type].width * .4);
+
+
+function spawnEnemy(forceType, ax, ay){
+  let type = forceType || 'imp'; const t = gameT;
+  if (!forceType){ const r = Math.random(); if (t > 18 && r < .2 + Math.min(.15, (t - 18) / 200)) type = 'brute'; else if (t > 32 && r > .78) type = 'bat'; }
+  const d = ED[type]; let x, y;
+  if (ax !== undefined){ x = ax; y = ay; } else { const side = (Math.random() * 4) | 0; if (side === 0){ x = Math.random() * W; y = -30; } else if (side === 1){ x = W + 30; y = Math.random() * H; } else if (side === 2){ x = Math.random() * W; y = H + 30; } else { x = -30; y = Math.random() * H; } }
+  enemies.push({ type, x, y, hp: d.hp, max: d.hp, sp: d.sp * (1 - .07 * assist) * (.9 + Math.random() * .2), kx: 0, ky: 0, cd: 0, fl: 0, ph: Math.random() * 6, id: ++eid });
+}
+function spawnBoss(){
+  boss = { type: 'boss', x: W / 2, y: -90, hp: 170, max: 170, r: Math.min(W, H) < 520 ? 34 : 44, sp: 26 * (1 - .08 * assist), kx: 0, ky: 0, fl: 0, atk: 2.4, sum: 6, ph: 0, rot: 0, id: ++eid, entered: false };
+  $('bossbar').classList.add('on'); $('timer').textContent = 'BOSS!'; banner('⚠ WARNING ⚠<br>THE SNOW KING APPROACHES'); sfx.boss();
+}
+function banner(h){ const b = $('banner'); b.innerHTML = h; b.classList.remove('on'); void b.offsetWidth; b.classList.add('on'); }
+
+
+function doShout(){
+  if (state !== 'play' || hero.shoutT > 0) return;
+  hero.shoutT = st.shoutCd; hero.inv = Math.max(hero.inv, .5); shake = .4; ring = { x: hero.x, y: hero.y, t: 0, R: st.shoutR };
+  sfx.shout(); pop(hero.x, hero.y - 40, 'HOOOY!!!', '#ff3b5c', 18);
+  const all = boss ? enemies.concat([boss]) : enemies;
+  for (const e of all){ const dx = e.x - hero.x, dy = e.y - hero.y, d = Math.hypot(dx, dy) || 1; if (d < st.shoutR + eRad(e)){ hurt(e, e.type === 'boss' ? 10 : 4); const k = e.type === 'boss' ? 60 : 260; e.kx += dx / d * k; e.ky += dy / d * k; } }
+  ebul = ebul.filter(b => Math.hypot(b.x - hero.x, b.y - hero.y) > st.shoutR);
+  burst(hero.x, hero.y, 40, ['#fff', '#ff3b5c', '#ffd23f'], 1.3);
+}
+function hurt(e, dmg){
+  e.hp -= dmg; e.fl = .1; sfx.hit();
+  if (e.type === 'boss'){ $('bossfill').style.width = Math.max(0, e.hp / e.max * 100) + '%'; if (Math.random() < .2) pop(e.x + (Math.random() - .5) * 50, e.y - 50, ['POW!', 'BAM!', 'WHAM!'][(Math.random() * 3) | 0], '#fff', 12); }
+}
+function killEnemy(e, idx){
+  enemies.splice(idx, 1); sfx.kill(); const d = ED[e.type];
+  burst(e.x, e.y, e.type === 'brute' ? 16 : 9, e.type === 'bat' ? ['#7ab8ff', '#fff'] : e.type === 'brute' ? ['#c47a3a', '#fff', '#ffd23f'] : ['#2c2748', '#ff4d4d', '#fff'], .8);
+  gems.push({ x: e.x, y: e.y, v: d.xp });
+  if (Math.random() < .06) pickups.push({ x: e.x + 8, y: e.y + 8 });
+  if (Math.random() < .07) pop(e.x, e.y - 20, ['POW!', 'BAM!', 'ZAP!', 'BOOM!'][(Math.random() * 4) | 0], ['#ffd23f', '#3dffb0', '#4de1ff', '#ff7ad9'][(Math.random() * 4) | 0], 11);
+}
+function damageHero(){
+  if (hero.inv > 0 || state !== 'play') return; hero.hp--; hero.inv = 1.1; shake = .3; sfx.hurt(); hearts(); pop(hero.x, hero.y - 34, 'OUCH!', '#ff3b5c', 11); burst(hero.x, hero.y, 12, ['#ff3b5c', '#fff'], .8);
+  if (hero.hp <= 0) lose();
+}
+function gainXp(v){
+  xp += v; sfx.xp();
+  if (xp >= xpNeed()){ xp -= xpNeed(); lvl++; levelUp(); }
+  hudXp();
+}
+
+
+const UPS = [
+  { id: 'rate',  ic: '⚡', n: 'RAPID FIRE',    d: 'Throw snowballs 25% faster.', max: 4, f: () => st.rate *= .75 },
+  { id: 'multi', ic: '❄️', n: 'DOUBLE TROUBLE', d: 'Throw one extra snowball each time.', max: 3, f: () => st.multi++ },
+  { id: 'cane',  ic: '🍭', n: 'CANDY CANE SPIN', d: 'A candy cane orbits you and whacks enemies.', max: 5, f: () => st.canes++ },
+  { id: 'lungs', ic: '📢', n: 'BIG LUNGS',      d: 'SHOUT recharges faster and reaches farther.', max: 3, f: () => { st.shoutCd *= .75; st.shoutR *= 1.22; } },
+  { id: 'mitt',  ic: '🧤', n: 'FLUFFY MITTENS', d: 'Run 12% faster.', max: 3, f: () => st.spd *= 1.12 },
+  { id: 'cocoa', ic: '☕', n: 'HOT COCOA',      d: 'Heal 2 hearts and gain 1 max heart.', max: 2, f: () => { hero.max = Math.min(7, hero.max + 1); hero.hp = Math.min(hero.max, hero.hp + 2); hearts(); sfx.heal(); } },
+  { id: 'pierce',ic: '🎯', n: 'ICE PIERCER',    d: 'Snowballs pass through 1 more enemy.', max: 3, f: () => st.pierce++ }
+];
+function levelUp(){
+  state = 'levelup'; sfx.level();
+  const pool = UPS.filter(u => (st.up[u.id] || 0) < u.max).sort(() => Math.random() - .5).slice(0, 3);
+  $('cards').innerHTML = pool.map((u, i) => `<button class="card" data-i="${i}"><span class="ic">${u.ic}</span><span><b>${u.n}</b><span>${u.d}</span></span></button>`).join('');
+  $('cards').querySelectorAll('.card').forEach(b => b.addEventListener('click', () => { const u = pool[+b.dataset.i]; st.up[u.id] = (st.up[u.id] || 0) + 1; u.f(); $('lvl').classList.remove('on'); state = 'play'; pop(hero.x, hero.y - 40, u.n, '#3dffb0', 10); }));
+  stick = null; $('lvl').classList.add('on');
+}
+
+
+function begin(){ reset(); state = 'play'; $('intro').classList.remove('on'); $('end').classList.remove('on'); beep(523, .12); setTimeout(() => beep(784, .2), 120); }
+$('startBtn').addEventListener('click', begin);
+$('endRetry').addEventListener('click', begin);
+function lose(){
+  state = 'lose'; assist = Math.min(3, assist + 1); stick = null; sfx.hurt();
+  setTimeout(() => {
+    $('endTag').textContent = 'GAME OVER'; $('endBig').className = 'big lose'; $('endBig').textContent = 'KNOCKED OUT!';
+    $('endTxt').textContent = "Champions get back up. Shake it off, your voice is louder than that!";
+    $('endWin').style.display = 'none'; $('endRetry').style.display = 'inline-block'; $('end').classList.add('on');
+  }, 900);
+}
+function win(){
+  state = 'win'; try { sessionStorage.setItem('upin_won', '1'); localStorage.setItem('upin_won', '1'); } catch(_){}
+  sfx.win();
+  for (let i = 0; i < 5; i++) setTimeout(() => burst(W * (.15 + Math.random() * .7), H * (.15 + Math.random() * .5), 50, ['#ff3b5c', '#3dffb0', '#4de1ff', '#ffd23f', '#ff7ad9', '#fff'], 1.2), i * 280);
+  setTimeout(() => {
+    $('endTag').textContent = 'STAGE CLEAR'; $('endBig').className = 'big win'; $('endBig').textContent = 'VICTORY!';
+    $('endTxt').innerHTML = 'You beat the Grumpy Snow King and saved Christmas cheer! <b>A reward is waiting for you.</b>';
+    $('endRetry').style.display = 'none'; $('endWin').style.display = 'inline-block'; $('end').classList.add('on');
+  }, 2300);
+}
+
+
+function update(rdt){
+  const dt = rdt * timeScale;
+  if (state === 'play' || state === 'winanim'){
+    /* hero */
+    let ix = 0, iy = 0;
+    if (keys.KeyA || keys.ArrowLeft) ix -= 1; if (keys.KeyD || keys.ArrowRight) ix += 1; if (keys.KeyW || keys.ArrowUp) iy -= 1; if (keys.KeyS || keys.ArrowDown) iy += 1;
+    if (stick){ const dx = stick.x - stick.ox, dy = stick.y - stick.oy, d = Math.hypot(dx, dy); if (d > 6){ const k = Math.min(1, d / 50); ix = dx / d * k; iy = dy / d * k; } }
+    const m = Math.hypot(ix, iy); if (m > 1){ ix /= m; iy /= m; }
+    const sp = 150 * st.spd; hero.x = Math.max(22, Math.min(W - 22, hero.x + ix * sp * dt)); hero.y = Math.max(54, Math.min(H - 22, hero.y + iy * sp * dt)); hero.moving = m > .1 ? 1 : 0; if (Math.abs(ix) > .1) hero.face = ix > 0 ? 1 : -1;
+    if (hero.inv > 0) hero.inv -= dt; if (hero.shoutT > 0) hero.shoutT = Math.max(0, hero.shoutT - dt);
+    $('shout').style.setProperty('--p', hero.shoutT / st.shoutCd); $('shout').classList.toggle('ready', hero.shoutT <= 0);
+
+    if (state === 'play'){
+      gameT += dt; if (!boss && !bossDone){ const s = Math.floor(gameT); $('timer').textContent = Math.floor((60 - s) / 60) + ':' + String((60 - s) % 60).padStart(2, '0'); }
+
+      hero.shootT -= dt;
+      if (hero.shootT <= 0){
+        const all = boss && boss.entered ? enemies.concat([boss]) : enemies, tgt = near(all, hero.x, hero.y, 460);
+        if (tgt){ const base = Math.atan2(tgt.y - hero.y, tgt.x - hero.x); hero.face = Math.cos(base) >= 0 ? 1 : -1;
+          for (let k = 0; k < st.multi; k++){ const a = base + (k - (st.multi - 1) / 2) * .17; shots.push({ x: hero.x, y: hero.y - 6, vx: Math.cos(a) * 380, vy: Math.sin(a) * 380, pierce: st.pierce, hit: new Set(), life: 1.4 }); }
+          sfx.throw(); hero.shootT = st.rate; } else hero.shootT = .1;
+      }
+
+      spawnT -= dt;
+      if (spawnT <= 0 && enemies.length < 70){
+        const t = Math.min(1, gameT / 60), n = boss ? 1 : 1 + (Math.random() < t * .8 ? 1 : 0) + (t > .6 && Math.random() < .5 ? 1 : 0);
+        for (let i = 0; i < n; i++) spawnEnemy(); spawnT = (boss ? 1.6 : 1.15 - t * .75) * (1 + .12 * assist);
+      }
+      if (!boss && !bossDone && gameT >= 60) spawnBoss();
+    }
+    st.cane += dt * 3.2;
+  }
+
+
+  for (let i = shots.length - 1; i >= 0; i--){
+    const s = shots[i]; s.x += s.vx * dt; s.y += s.vy * dt; s.life -= dt; let dead = s.life <= 0 || s.x < -20 || s.x > W + 20 || s.y < -20 || s.y > H + 20;
+    if (!dead){
+      const all = boss && boss.entered ? enemies.concat([boss]) : enemies;
+      for (const e of all){ if (s.hit.has(e.id)) continue; if (Math.hypot(e.x - s.x, e.y - s.y) < eRad(e) + 6){ s.hit.add(e.id); hurt(e, 1); const d = Math.hypot(s.vx, s.vy); if (e.type !== 'boss'){ e.kx += s.vx / d * 90; e.ky += s.vy / d * 90; } if (s.pierce-- <= 0){ dead = true; break; } } }
+    }
+    if (dead) shots.splice(i, 1);
+  }
+  /* enemies */  for (let i = enemies.length - 1; i >= 0; i--){
+    const e = enemies[i]; e.ph += dt; if (e.fl > 0) e.fl -= dt; if (e.cd > 0) e.cd -= dt;
+    if (state === 'play'){
+      let dx = hero.x - e.x, dy = hero.y - e.y; const d = Math.hypot(dx, dy) || 1; dx /= d; dy /= d; let mx = dx, my = dy;
+      if (e.type === 'bat'){ mx += -dy * Math.sin(e.ph * 4) * .9; my += dx * Math.sin(e.ph * 4) * .9; }
+      e.x += (mx * e.sp + e.kx) * dt; e.y += (my * e.sp + e.ky) * dt; e.kx *= .9; e.ky *= .9;
+      if (d < eRad(e) + 14) damageHero();
+      /* orbiting canes */
+      for (let k = 0; k < st.canes; k++){ const a = st.cane + k * 6.283 / st.canes, cx = hero.x + Math.cos(a) * 60, cy = hero.y + Math.sin(a) * 60; if (e.cd <= 0 && Math.hypot(e.x - cx, e.y - cy) < eRad(e) + 14){ hurt(e, 1); e.cd = .45; e.kx += Math.cos(a) * 140; e.ky += Math.sin(a) * 140; } }
+    }
+    if (e.hp <= 0) killEnemy(e, i);
+  }
+  /* boss */
+  if (boss){
+    const b = boss; b.ph += dt; if (b.fl > 0) b.fl -= dt;
+    if (!b.entered){ b.y += 70 * dt; if (b.y > b.r + 70) b.entered = true; }
+    else if (state === 'play'){
+      const dx = hero.x - b.x, dy = hero.y - b.y, d = Math.hypot(dx, dy) || 1; b.x += (dx / d * b.sp + b.kx) * dt; b.y += (dy / d * b.sp + b.ky) * dt; b.kx *= .9; b.ky *= .9; b.x = Math.max(b.r, Math.min(W - b.r, b.x)); b.y = Math.max(b.r + 50, Math.min(H - b.r, b.y));
+      if (d < b.r + 14) damageHero();
+      const rage = b.hp < b.max * .5;
+      b.atk -= dt; if (b.atk <= 0){ const n = rage ? 14 : 10; b.rot += .4; for (let k = 0; k < n; k++){ const a = b.rot + k * 6.283 / n; ebul.push({ x: b.x, y: b.y, vx: Math.cos(a) * (rage ? 135 : 115), vy: Math.sin(a) * (rage ? 135 : 115), life: 6 }); } b.atk = rage ? 1.7 : 2.4; beep(300, .12, 'square', .04, -150); }
+      b.sum -= dt; if (b.sum <= 0){ for (let k = 0; k < 4; k++){ const a = k * 1.571 + Math.random(); spawnEnemy('imp', b.x + Math.cos(a) * 70, b.y + Math.sin(a) * 70); } b.sum = rage ? 5 : 7; pop(b.x, b.y - 70, 'COME ON, BOYS!', '#ff7ad9', 9); }
+    }
+    if (b.hp <= 0 && state === 'play'){
+      state = 'winanim'; bossDone = true; timeScale = .35; shake = 1; hero.inv = 99; ebul = []; sfx.kill();
+      burst(b.x, b.y, 120, ['#fff', '#c9e6ff', '#ffd23f', '#ff3b5c'], 1.6); for (const e of enemies){ burst(e.x, e.y, 8, ['#2c2748', '#fff'], .8); gems.push({ x: e.x, y: e.y, v: 0 }); } enemies = []; boss = null; $('bossbar').classList.remove('on');
+      pop(W / 2, H / 2 - 40, 'K.O.!!!', '#ffd23f', 28); setTimeout(() => { timeScale = 1; win(); }, 1000);
+    }
+  }
+
+  for (let i = ebul.length - 1; i >= 0; i--){ const b = ebul[i]; b.x += b.vx * dt; b.y += b.vy * dt; b.life -= dt; if (b.life <= 0 || b.x < -20 || b.x > W + 20 || b.y < -20 || b.y > H + 20){ ebul.splice(i, 1); continue; } if (state === 'play' && Math.hypot(b.x - hero.x, b.y - hero.y) < 14){ ebul.splice(i, 1); damageHero(); } }
+  /* gems + cocoa */
+  for (let i = gems.length - 1; i >= 0; i--){ const g = gems[i], dx = hero.x - g.x, dy = hero.y - g.y, d = Math.hypot(dx, dy) || 1; if (d < 90 + lvl * 2 || g.pull){ g.pull = true; g.x += dx / d * 300 * dt; g.y += dy / d * 300 * dt; } if (d < 18){ gems.splice(i, 1); if (g.v && state === 'play') gainXp(g.v); } }
+  for (let i = pickups.length - 1; i >= 0; i--){ const p = pickups[i]; if (Math.hypot(hero.x - p.x, hero.y - p.y) < 24 && state === 'play'){ pickups.splice(i, 1); if (hero.hp < hero.max){ hero.hp++; hearts(); } sfx.heal(); pop(p.x, p.y - 20, '+1 ♥', '#ff7ad9', 10); } }
+  /* fx */
+  for (let i = parts.length - 1; i >= 0; i--){ const p = parts[i]; p.life -= p.d * rdt; if (p.life <= 0){ parts.splice(i, 1); continue; } p.vy += p.g * rdt; p.x += p.vx * rdt; p.y += p.vy * rdt; }
+  for (let i = pops.length - 1; i >= 0; i--){ const p = pops[i]; p.t += rdt; p.y -= 26 * rdt; if (p.t > 1) pops.splice(i, 1); }
+  if (ring){ ring.t += rdt; if (ring.t > .45) ring = null; }
+  if (shake > 0) shake = Math.max(0, shake - rdt * 1.6);
+}
+
+
+const flakes = []; for (let i = 0; i < 70; i++) flakes.push({ x: Math.random(), y: Math.random(), v: 12 + Math.random() * 26, s: Math.random() < .3 ? 3 : 2, p: Math.random() * 6 });
+function drawBg(){
+  c.fillStyle = '#18285e'; c.fillRect(0, 0, W, H);
+  const T = PS * 12; c.fillStyle = '#1c2f6c'; for (let y = 0; y < H + T; y += T) for (let x = ((y / T) % 2 ? T : 0) - T; x < W + T; x += T * 2) c.fillRect(x, y, T, T);
+  c.fillStyle = 'rgba(255,255,255,.09)'; for (let i = 0; i < 26; i++){ const x = (i * 197) % W, y = (i * 313) % H; c.fillRect(x, y, PS * 7, PS * 2); c.fillRect(x + PS, y - PS, PS * 5, PS); }
+  /* pine band + lights */
+  c.fillStyle = '#0c3a2e'; for (let x = -10; x < W + 30; x += PS * 11){ const h = PS * 11 + ((x * 7) % 3) * PS * 2; c.beginPath(); c.moveTo(x, 44); c.lineTo(x + PS * 5.5, 44 - h + 14); c.lineTo(x + PS * 11, 44); c.fill(); }
+  c.fillStyle = '#0a2a22'; c.fillRect(0, 40, W, 6); c.fillStyle = '#eaf3ff'; c.fillRect(0, 38, W, 3);
+  const cols = ['#ff3b5c', '#ffd23f', '#3dffb0', '#4de1ff', '#ff7ad9'];
+  for (let x = 6, i = 0; x < W; x += 22, i++){ const on = ((Math.floor(clock * 2.5) + i) % 3) !== 0; c.fillStyle = on ? cols[i % 5] : '#40305a'; const y = 52 + Math.sin(i * .9) * 3; c.fillRect(x, y, 6, 8); if (on){ c.globalAlpha = .25; c.fillRect(x - 3, y - 3, 12, 14); c.globalAlpha = 1; } }
+  for (const f of flakes){ f.y += f.v / H * .016 * 60 * (1 / 60) * 60 * .0 + f.v * (1 / 60) / H; if (f.y > 1) f.y = 0; c.fillStyle = 'rgba(255,255,255,.75)'; c.fillRect(Math.round(f.x * W + Math.sin(clock + f.p) * 8), Math.round(f.y * H), f.s, f.s); }
+}
+function drawCane(x, y, a){ c.save(); c.translate(x, y); c.rotate(a + 1.57); for (let i = 0; i < 6; i++){ c.fillStyle = i % 2 ? '#fff' : '#ff3b5c'; c.fillRect(-3, -14 + i * 5, 6, 5); } c.fillStyle = '#ff3b5c'; c.fillRect(-3, -19, 10, 5); c.fillStyle = '#fff'; c.fillRect(4, -19, 3, 5); c.restore(); }
+function drawBoss(b){
+  const s = b.r / 44; c.save(); c.translate(b.x, b.y + Math.sin(clock * 2) * 3);
+  shadow(0, b.r * 1.05, b.r * 1.1);
+  c.lineWidth = 4; c.strokeStyle = '#7a9bd6'; c.fillStyle = '#f4f8ff';
+  c.beginPath(); c.arc(0, 14 * s, 44 * s, 0, 6.283); c.fill(); c.stroke();
+  c.beginPath(); c.arc(0, -34 * s, 30 * s, 0, 6.283); c.fill(); c.stroke();
+  c.strokeStyle = '#6b3a24'; c.lineWidth = 5; c.beginPath(); c.moveTo(-40 * s, 10 * s); c.lineTo(-72 * s, -10 * s - Math.sin(clock * 3) * 8); c.moveTo(40 * s, 10 * s); c.lineTo(72 * s, -10 * s + Math.sin(clock * 3) * 8); c.stroke();
+  c.fillStyle = '#ffd23f'; c.strokeStyle = '#b8860b'; c.lineWidth = 3; c.beginPath(); c.moveTo(-22 * s, -56 * s); c.lineTo(-22 * s, -80 * s); c.lineTo(-11 * s, -66 * s); c.lineTo(0, -86 * s); c.lineTo(11 * s, -66 * s); c.lineTo(22 * s, -80 * s); c.lineTo(22 * s, -56 * s); c.closePath(); c.fill(); c.stroke();
+  c.fillStyle = '#14101f'; c.fillRect(-16 * s, -42 * s, 9 * s, 9 * s); c.fillRect(7 * s, -42 * s, 9 * s, 9 * s);
+  c.strokeStyle = '#14101f'; c.lineWidth = 4; c.beginPath(); c.moveTo(-20 * s, -50 * s); c.lineTo(-6 * s, -44 * s); c.moveTo(20 * s, -50 * s); c.lineTo(6 * s, -44 * s); c.stroke();
+  c.fillStyle = '#ff8a1f'; c.beginPath(); c.moveTo(-3 * s, -32 * s); c.lineTo(22 * s, -26 * s); c.lineTo(-3 * s, -22 * s); c.closePath(); c.fill();
+  c.strokeStyle = '#14101f'; c.lineWidth = 3; c.beginPath(); c.moveTo(-14 * s, -14 * s); for (let k = 0; k < 5; k++) c.lineTo(-14 * s + k * 7 * s, -14 * s + (k % 2 ? 0 : 6 * s)); c.stroke();
+  c.fillStyle = '#e8243c'; c.fillRect(-32 * s, -8 * s, 64 * s, 9 * s); c.fillRect(14 * s, -2 * s, 10 * s, 24 * s);
+  c.fillStyle = '#14101f'; for (let k = 0; k < 3; k++){ c.beginPath(); c.arc(0, (16 + k * 15) * s, 3 * s, 0, 6.283); c.fill(); }
+  if (b.fl > 0){ c.globalCompositeOperation = 'lighter'; c.fillStyle = 'rgba(255,255,255,.55)'; c.beginPath(); c.arc(0, 14 * s, 46 * s, 0, 6.283); c.arc(0, -34 * s, 32 * s, 0, 6.283); c.fill(); c.globalCompositeOperation = 'source-over'; }
+  c.restore();
+}
+function draw(){
+  c.save(); if (shake > 0) c.translate((Math.random() - .5) * shake * 14, (Math.random() - .5) * shake * 14);
+  drawBg();
+  for (const g of gems){ spr('gem', g.x, g.y + Math.sin(clock * 6 + g.x) * 2); }
+  for (const p of pickups){ spr('cocoa', p.x, p.y + Math.sin(clock * 4) * 3); }
+  const list = enemies.slice(); if (boss) list.push(boss); list.push(hero); list.sort((a, b) => a.y - b.y);
+  for (const e of list){
+    if (e === hero){ shadow(hero.x, hero.y + 18, 16); const blink = hero.inv > 0 && hero.hp > 0 && Math.floor(clock * 16) % 2; spr('hero', hero.x, hero.y + (hero.moving ? Math.sin(clock * 18) * 2 : 0), hero.face < 0, blink ? .35 : 1); continue; }
+    if (e.type === 'boss'){ drawBoss(e); continue; }
+    shadow(e.x, e.y + SPR[e.type].height * .45, SPR[e.type].width * .4);
+    spr(e.type, e.x, e.y + (e.type === 'bat' ? Math.sin(e.ph * 14) * 3 : Math.sin(e.ph * 8) * 1.5), e.x > hero.x, 1, e.type === 'bat' ? (Math.sin(e.ph * 22) > 0 ? 1 : .7) : 1);
+    if (e.fl > 0){ c.globalAlpha = .6; c.fillStyle = '#fff'; c.beginPath(); c.arc(e.x, e.y, eRad(e), 0, 6.283); c.fill(); c.globalAlpha = 1; }
+  }
+  for (let k = 0; k < st.canes; k++){ const a = st.cane + k * 6.283 / st.canes; drawCane(hero.x + Math.cos(a) * 60, hero.y + Math.sin(a) * 60, a); }
+  for (const s of shots){ c.fillStyle = '#fff'; c.beginPath(); c.arc(s.x, s.y, PS * 1.8, 0, 6.283); c.fill(); c.fillStyle = '#c9e6ff'; c.beginPath(); c.arc(s.x - 1.5, s.y - 1.5, PS * .8, 0, 6.283); c.fill(); }
+  for (const b of ebul){ c.fillStyle = '#4de1ff'; c.save(); c.translate(b.x, b.y); c.rotate(Math.atan2(b.vy, b.vx)); c.beginPath(); c.moveTo(10, 0); c.lineTo(-6, -5); c.lineTo(-6, 5); c.closePath(); c.fill(); c.fillStyle = '#fff'; c.fillRect(-2, -1.5, 6, 3); c.restore(); }
+  if (ring){ const k = ring.t / .45; c.strokeStyle = `rgba(255,${210 - k * 150 | 0},90,${1 - k})`; c.lineWidth = 10 * (1 - k) + 2; c.beginPath(); c.arc(ring.x, ring.y, ring.R * Math.min(1, k * 1.2), 0, 6.283); c.stroke(); c.strokeStyle = `rgba(255,255,255,${.7 * (1 - k)})`; c.lineWidth = 3; c.beginPath(); c.arc(ring.x, ring.y, ring.R * Math.min(1, k * 1.2) * .88, 0, 6.283); c.stroke(); }
+  for (const p of parts){ c.globalAlpha = Math.max(0, p.life); c.fillStyle = p.c; c.fillRect(Math.round(p.x), Math.round(p.y), p.r, p.r); } c.globalAlpha = 1;
+  for (const p of pops){ c.globalAlpha = Math.min(1, (1 - p.t) * 2); c.font = `${p.size}px 'Press Start 2P',monospace`; c.textAlign = 'center'; c.lineWidth = 4; c.strokeStyle = '#14101f'; c.strokeText(p.txt, p.x, p.y); c.fillStyle = p.col; c.fillText(p.txt, p.x, p.y); } c.globalAlpha = 1;
+  c.restore();
+  if (stick && state === 'play'){ const dx = stick.x - stick.ox, dy = stick.y - stick.oy, d = Math.min(50, Math.hypot(dx, dy)), a = Math.atan2(dy, dx);
+    c.strokeStyle = 'rgba(255,255,255,.28)'; c.lineWidth = 3; c.beginPath(); c.arc(stick.ox, stick.oy, 52, 0, 6.283); c.stroke(); c.fillStyle = 'rgba(255,255,255,.4)'; c.beginPath(); c.arc(stick.ox + Math.cos(a) * d, stick.oy + Math.sin(a) * d, 22, 0, 6.283); c.fill(); }
+}
+
+let last = performance.now();
+function frame(now){ const dt = Math.min(.05, (now - last) / 1000); last = now; clock += dt; if (state !== 'levelup') update(dt); draw(); requestAnimationFrame(frame); }
+
+resize(); reset(); addEventListener('resize', resize);
+(document.fonts && document.fonts.load) ? document.fonts.load("12px 'Press Start 2P'").finally(() => requestAnimationFrame(frame)) : requestAnimationFrame(frame);
+</script>
+</body>
+</html>
